@@ -1,6 +1,6 @@
 import pytest
 
-from evalops.client import AgentClientError, post_chat, requests
+from evalops.client import AgentClientError, AgentResponseJSONError, post_chat, requests
 
 
 class DummyResp:
@@ -57,3 +57,29 @@ def test_post_chat_wraps_http_error():
     message = str(exc.value)
     assert "/chat" in message
     assert "HTTPError" in message or "500" in message
+
+
+class DummyRespInvalidJSON:
+    status_code = 200
+    text = "not json response body"
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        raise ValueError("No JSON object could be decoded")
+
+
+class DummySessionInvalidJSON:
+    def post(self, url, json, timeout):
+        return DummyRespInvalidJSON()
+
+
+def test_post_chat_wraps_invalid_json_response():
+    with pytest.raises(AgentResponseJSONError) as exc:
+        post_chat("http://localhost:8000", {"message": "hi"}, session=DummySessionInvalidJSON())
+
+    message = str(exc.value)
+    assert "/chat" in message
+    assert "invalid JSON" in message or "JSON" in message
+    assert "not json response body" in message
