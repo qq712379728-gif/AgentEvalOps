@@ -7,7 +7,6 @@ from evalops.loader import load_eval_cases
 from evalops.models import AgentResponse, EvalCase, EvalRunSummary
 from evalops.report import write_markdown_report
 
-
 DEFAULT_EVAL_PATH = Path("evals/sample_eval.jsonl")
 DEFAULT_REPORT_PATH = Path("reports/latest_report.md")
 
