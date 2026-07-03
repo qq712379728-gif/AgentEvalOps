@@ -8,6 +8,7 @@ dependencies = [
     "uvicorn",
     "httpx",
     "pydantic>=2",
+    "requests",
 ]
 
 [tool.pytest.ini_options]
