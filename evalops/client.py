@@ -1,4 +1,32 @@
+"""Pure HTTP adapters for AgentEvalOps.
+
+This module calls target Agent services that expose POST /chat.
+It should not know anything about graders, runners, or reports.
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
 from evalops.models import AgentResponse
+
+try:
+    import requests
+except ModuleNotFoundError:
+    requests: Any = None
+
+
+def post_chat(
+    base_url: str,
+    payload: dict,
+    session=None,
+    timeout=(3.0, 30.0),
+) -> dict:
+    pass
+
+
+def save_raw_response(path: str, record: dict) -> None:
+    pass
 
 
 class LocalMockClient:
