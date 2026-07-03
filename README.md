@@ -1,0 +1,111 @@
+# AgentEvalOps
+
+AgentEvalOps 是一个本地优先的 Day1 MVP，用于验证 pasted-text-1 场景下的最小 Agent 评测闭环：健康检查、评测样例加载、本地 mock 响应、runner 执行和 Markdown 报告生成。
+
+## Day1 已完成功能
+
+- FastAPI `/healthz` 健康检查。
+- Pydantic 数据模型：`EvalCase`、`AgentResponse`、`EvalRunSummary`。
+- JSONL loader：读取并校验 `evals/sample_eval.jsonl`。
+- `LocalMockClient`：本地 mock Agent 响应。
+- 最小 eval runner：执行样例、计算通过数、写出报告。
+- Markdown report：默认生成 `reports/latest_report.md`。
+- pytest/ruff 基础校验入口。
+
+## 目录结构
+
+```text
+F:\AgentEvalOps
+├── app\
+│   └── main.py              # FastAPI app and /healthz
+├── evalops\
+│   ├── client.py            # LocalMockClient
+│   ├── loader.py            # JSONL loader
+│   ├── models.py            # Pydantic models
+│   ├── report.py            # Markdown report writer
+│   └── runner.py            # Minimal eval runner
+├── evals\
+│   └── sample_eval.jsonl    # Day1 sample eval case
+├── tests\                   # pytest smoke tests
+├── reports\                 # Generated reports, created by runner
+├── pyproject.toml
+└── requirements.txt
+```
+
+## 环境准备
+
+- Python 3.11+
+- PowerShell
+
+建议使用项目本地虚拟环境：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+## 安装命令
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+## 运行 FastAPI healthz
+
+启动服务：
+
+```powershell
+python -m uvicorn app.main:app --reload
+```
+
+在另一个 PowerShell 窗口验证：
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/healthz
+```
+
+预期返回：
+
+```json
+{
+  "status": "ok",
+  "service": "agent-evalops"
+}
+```
+
+## 运行 pytest/ruff
+
+```powershell
+python -m pytest
+python -m ruff check .
+python -m ruff format --check .
+```
+
+## 运行最小 eval runner
+
+默认读取 `evals/sample_eval.jsonl`，并生成 `reports/latest_report.md`：
+
+```powershell
+python -m evalops.runner
+```
+
+预期输出包含：
+
+```text
+Wrote report: reports\latest_report.md
+```
+
+## 当前限制
+
+- 仅使用本地 mock：`LocalMockClient` 不调用外部服务。
+- 无外部云服务：不依赖云端 LLM、数据库或队列。
+- 无真实 Agent 接口：当前 runner 只验证最小数据流和报告生成。
+- Day1 样例数量很小，指标只用于 MVP 闭环验证。
+
+## 建议 git 首次提交命令
+
+```powershell
+git status
+git add app evalops evals tests pyproject.toml requirements.txt README.md
+git commit -m "Day1 MVP: add local evalops loop"
+```
