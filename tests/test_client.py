@@ -1,4 +1,6 @@
-from evalops.client import post_chat
+import pytest
+
+from evalops.client import AgentClientError, post_chat, requests
 
 
 class DummyResp:
@@ -30,3 +32,28 @@ def test_post_chat_success():
     data = post_chat("http://localhost:8000", {"message": "hi"}, session=DummySession())
 
     assert data["answer"] == "ok"
+
+
+class DummyResp500:
+    status_code = 500
+    text = "server error"
+
+    def raise_for_status(self):
+        raise requests.exceptions.HTTPError("500 Server Error")
+
+    def json(self):
+        raise AssertionError("json() should not be called for HTTP errors")
+
+
+class DummySession500:
+    def post(self, url, json, timeout):
+        return DummyResp500()
+
+
+def test_post_chat_wraps_http_error():
+    with pytest.raises(AgentClientError) as exc:
+        post_chat("http://localhost:8000", {"message": "hi"}, session=DummySession500())
+
+    message = str(exc.value)
+    assert "/chat" in message
+    assert "HTTPError" in message or "500" in message
