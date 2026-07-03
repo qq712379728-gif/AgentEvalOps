@@ -106,6 +106,6 @@ Wrote report: reports\latest_report.md
 
 ```powershell
 git status
-git add app evalops evals tests pyproject.toml requirements.txt README.md
+git add .gitignore README.md app evalops evals reports/.gitkeep tests pyproject.toml requirements.txt
 git commit -m "Day1 MVP: add local evalops loop"
 ```

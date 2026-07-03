@@ -3,4 +3,4 @@ uvicorn
 httpx
 pytest
 ruff
-pydantic
+pydantic>=2
