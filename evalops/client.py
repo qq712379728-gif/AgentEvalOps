@@ -78,7 +78,11 @@ def post_chat(
 
 
 def save_raw_response(path: str, record: dict) -> None:
-    pass
+    output_path = Path(path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(record, ensure_ascii=False))
+        file.write("\n")
 
 
 class LocalMockClient:
