@@ -12,6 +12,24 @@ AgentEvalOps 是一个本地优先的 Day1 MVP，用于验证 pasted-text-1 场�
 - Markdown report：默认生成 `reports/latest_report.md`。
 - pytest/ruff 基础校验入口。
 
+## Day2 HTTP Client 契约
+
+Day2 只固定 HTTP client 边界，不扩展 runner、grader、metrics 或报告逻辑。
+
+- `evalops.client.post_chat(base_url, payload, session=None, timeout=(3.0, 30.0))`
+  调用 `POST {base_url}/chat`，发送 `payload` 作为 JSON，支持注入已有 session，
+  支持 timeout，并返回解析后的 JSON `dict`。如果目标服务需要 `session_id`，
+  可由调用方放入 `payload`；如果目标服务需要固定 headers，可由调用方预先配置
+  注入的 session。
+- `evalops.client.save_raw_response(path, record)` 以 JSONL append 模式保存原始响应记录，
+  自动创建父目录，供后续评测追踪使用。
+- `AgentClientError` 表示 HTTP 或 request 层错误。
+- `AgentResponseJSONError` 表示响应体不是合法 JSON。
+- client 测试使用 dummy session，不依赖真实网络。
+
+Day2 不实现：runner、grader、metrics、Markdown report、dashboard、CI、async client、
+真实外部 Agent 集成或真实网络测试。
+
 ## 目录结构
 
 ```text
@@ -19,7 +37,7 @@ F:\AgentEvalOps
 ├── app\
 │   └── main.py              # FastAPI app and /healthz
 ├── evalops\
-│   ├── client.py            # LocalMockClient
+│   ├── client.py            # LocalMockClient and Day2 HTTP client adapter
 │   ├── loader.py            # JSONL loader
 │   ├── models.py            # Pydantic models
 │   ├── report.py            # Markdown report writer
