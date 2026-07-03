@@ -22,7 +22,11 @@ def post_chat(
     session=None,
     timeout=(3.0, 30.0),
 ) -> dict:
-    pass
+    http_session = session if session is not None else requests.Session()
+    url = f"{base_url.rstrip('/')}/chat"
+    resp = http_session.post(url, json=payload, timeout=timeout)
+    resp.raise_for_status()
+    return resp.json()
 
 
 def save_raw_response(path: str, record: dict) -> None:
