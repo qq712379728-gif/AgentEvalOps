@@ -1,6 +1,14 @@
+import json
+
 import pytest
 
-from evalops.client import AgentClientError, AgentResponseJSONError, post_chat, requests
+from evalops.client import (
+    AgentClientError,
+    AgentResponseJSONError,
+    post_chat,
+    requests,
+    save_raw_response,
+)
 
 
 class DummyResp:
@@ -83,3 +91,18 @@ def test_post_chat_wraps_invalid_json_response():
     assert "/chat" in message
     assert "invalid JSON" in message or "JSON" in message
     assert "not json response body" in message
+
+
+def test_save_raw_response_appends_jsonl(tmp_path):
+    raw_path = tmp_path / "raw_responses" / "responses.jsonl"
+
+    save_raw_response(str(raw_path), {"case_id": "Q001", "response": {"answer": "ok"}})
+    save_raw_response(str(raw_path), {"case_id": "Q002", "response": {"answer": "可以"}})
+
+    assert raw_path.exists()
+    lines = raw_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+
+    records = [json.loads(line) for line in lines]
+    assert records[0]["case_id"] == "Q001"
+    assert records[1]["response"]["answer"] == "可以"
