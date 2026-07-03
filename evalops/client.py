@@ -62,9 +62,7 @@ def post_chat(
         resp = http_session.post(url, json=payload, timeout=timeout)
         resp.raise_for_status()
     except requests.exceptions.RequestException as exc:
-        raise AgentClientError(
-            f"POST {url} failed with {exc.__class__.__name__}: {exc}"
-        ) from exc
+        raise AgentClientError(f"POST {url} failed with {exc.__class__.__name__}: {exc}") from exc
 
     try:
         return resp.json()
