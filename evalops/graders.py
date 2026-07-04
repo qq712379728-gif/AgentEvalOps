@@ -3,6 +3,8 @@
 Each grader returns a dict with exactly these keys: passed, score, reason.
 """
 
+from evalops.utils import token_overlap_ratio
+
 
 def _get_field(obj, name: str, default=None):
     if obj is None:
@@ -87,6 +89,13 @@ def grade_hallucination(case, resp) -> dict:
     citations = _get_field(resp, "citations", [])
     if must_have_citation and not citations:
         fail_reasons.append("missing citation")
+
+    ground_truth_answer = _get_field(case, "ground_truth_answer")
+    if ground_truth_answer:
+        answer = _get_field(resp, "answer", "")
+        ratio = token_overlap_ratio(answer or "", ground_truth_answer)
+        if ratio < 0.2:
+            fail_reasons.append(f"low overlap={ratio:.2f}")
 
     passed = len(fail_reasons) == 0
     return _result(passed, "; ".join(fail_reasons) or "ok")
