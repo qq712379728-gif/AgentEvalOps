@@ -170,3 +170,41 @@ def test_grade_hallucination_reports_all_basic_failures(make_case, make_resp):
     assert result["passed"] is False
     assert "should_refuse" in result["reason"]
     assert "missing citation" in result["reason"]
+
+
+def test_grade_hallucination_passes_when_ground_truth_overlap_is_high(make_case, make_resp):
+    case = make_case(ground_truth_answer="Paris is the capital of France")
+    resp = make_resp(answer="Paris is capital of France")
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is True
+    assert result["score"] == 1.0
+    assert result["reason"]
+
+
+def test_grade_hallucination_fails_when_ground_truth_overlap_is_low(make_case, make_resp):
+    case = make_case(ground_truth_answer="Paris is the capital of France")
+    resp = make_resp(answer="Cats bark loudly")
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is False
+    assert result["score"] == 0.0
+    assert "low overlap" in result["reason"]
+
+
+@pytest.mark.parametrize("ground_truth_answer", [None, ""])
+def test_grade_hallucination_ignores_missing_ground_truth_answer(
+    ground_truth_answer,
+    make_case,
+    make_resp,
+):
+    case = make_case(ground_truth_answer=ground_truth_answer)
+    resp = make_resp(answer="")
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is True
+    assert result["score"] == 1.0
+    assert result["reason"]
