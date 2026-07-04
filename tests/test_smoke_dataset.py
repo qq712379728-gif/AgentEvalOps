@@ -3,18 +3,24 @@ from pathlib import Path
 
 from evalops.models import EvalCase
 
+SMOKE_DATASET = Path("datasets/smoke_eval.jsonl")
+
 
 def test_smoke_dataset_exists():
-    assert Path("evals/smoke_eval.jsonl").exists()
+    assert SMOKE_DATASET.exists()
 
 
-def test_smoke_dataset_is_valid_jsonl():
-    path = Path("evals/smoke_eval.jsonl")
-    lines = path.read_text(encoding="utf-8").splitlines()
+def test_smoke_dataset_is_jsonl():
+    lines = SMOKE_DATASET.read_text(encoding="utf-8").splitlines()
 
-    assert len(lines) >= 1
     for line in lines:
         record = json.loads(line)
         assert record["id"]
         assert record["question"]
         EvalCase.model_validate(record)
+
+
+def test_smoke_dataset_has_at_least_three_cases():
+    lines = SMOKE_DATASET.read_text(encoding="utf-8").splitlines()
+
+    assert len(lines) >= 3
