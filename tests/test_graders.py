@@ -2,21 +2,25 @@ from types import SimpleNamespace
 
 import pytest
 
-from evalops.graders import grade_route, grade_tool
+from evalops.graders import grade_citation, grade_route, grade_tool
 
 
 @pytest.fixture
 def make_case():
-    def _make_case(expected_route=None, expected_tool=None):
-        return SimpleNamespace(expected_route=expected_route, expected_tool=expected_tool)
+    def _make_case(expected_route=None, expected_tool=None, **kwargs):
+        values = {"expected_route": expected_route, "expected_tool": expected_tool}
+        values.update(kwargs)
+        return SimpleNamespace(**values)
 
     return _make_case
 
 
 @pytest.fixture
 def make_resp():
-    def _make_resp(route=None, tools_used=None):
-        return SimpleNamespace(route=route, tools_used=tools_used)
+    def _make_resp(route=None, tools_used=None, **kwargs):
+        values = {"route": route, "tools_used": tools_used}
+        values.update(kwargs)
+        return SimpleNamespace(**values)
 
     return _make_resp
 
@@ -24,6 +28,7 @@ def make_resp():
 def test_graders_importable():
     assert callable(grade_route)
     assert callable(grade_tool)
+    assert callable(grade_citation)
 
 
 @pytest.mark.parametrize(
@@ -86,5 +91,26 @@ def test_grade_tool_with_dict_inputs():
     result = grade_tool(case, resp)
 
     assert result["passed"] is True
+    assert isinstance(result["reason"], str)
+    assert result["reason"]
+
+
+@pytest.mark.parametrize(
+    ("must_have_citation", "citations", "passed"),
+    [
+        (False, [], True),
+        (True, [{"source": "kb.md"}], True),
+        (True, [], False),
+        (None, [], True),
+    ],
+)
+def test_grade_citation(must_have_citation, citations, passed, make_case, make_resp):
+    case = make_case(must_have_citation=must_have_citation)
+    resp = make_resp(citations=citations)
+
+    result = grade_citation(case, resp)
+
+    assert result["passed"] is passed
+    assert result["score"] == (1.0 if passed else 0.0)
     assert isinstance(result["reason"], str)
     assert result["reason"]
