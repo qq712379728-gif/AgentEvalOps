@@ -4,7 +4,9 @@
 *.key
 *.pem
 __pycache__/
+*.pyc
 .pytest_cache/
 .ruff_cache/
+raw_responses/*.jsonl
 reports/*
 !reports/.gitkeep
