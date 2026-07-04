@@ -1,6 +1,5 @@
 """Deterministic rule-based graders for AgentEvalOps.
 
-Day 3 only implements route_accuracy and tool_success_rate.
 Each grader returns a dict with exactly these keys: passed, score, reason.
 """
 
@@ -59,4 +58,18 @@ def grade_tool(case, resp) -> dict:
     return _result(
         passed,
         f"expected_tool={expected_tool!r}, tools_used={tools_used!r}",
+    )
+
+
+def grade_citation(case, resp) -> dict:
+    must_have_citation = _get_field(case, "must_have_citation")
+    citations = _get_field(resp, "citations", [])
+
+    if must_have_citation is not True:
+        return _result(True, "citation not required")
+
+    passed = bool(citations)
+    return _result(
+        passed,
+        "citation provided" if passed else "missing citation",
     )
