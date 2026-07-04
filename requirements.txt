@@ -5,3 +5,4 @@ pytest
 ruff
 pydantic>=2
 requests
+pandas

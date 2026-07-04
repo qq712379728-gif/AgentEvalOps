@@ -1,14 +1,92 @@
+"""Day5 dataset runner orchestration.
+
+The Day5 runner functions load JSONL cases, call the target Agent, normalize
+responses, execute graders, and produce detailed raw records. They do not
+compute aggregate metrics or generate Markdown reports.
+"""
+
 from __future__ import annotations
 
 from pathlib import Path
 
-from evalops.client import LocalMockClient
-from evalops.loader import load_eval_cases
+from evalops.client import LocalMockClient, post_chat, save_raw_response
+from evalops.graders import grade_citation, grade_hallucination, grade_route, grade_tool
+from evalops.loader import load_eval_cases as _load_eval_cases
 from evalops.models import AgentResponse, EvalCase, EvalRunSummary
 from evalops.report import write_markdown_report
 
 DEFAULT_EVAL_PATH = Path("evals/sample_eval.jsonl")
 DEFAULT_REPORT_PATH = Path("reports/latest_report.md")
+
+
+def load_eval_cases(dataset_path: str) -> list:
+    return _load_eval_cases(dataset_path)
+
+
+def normalize_agent_response(data: dict):
+    normalized = {
+        **data,
+        "tools_used": data.get("tools_used", []),
+        "citations": data.get("citations", []),
+        "refused": data.get("refused", False),
+    }
+    return AgentResponse.model_validate(normalized)
+
+
+def evaluate_case(case, response) -> dict:
+    route_result = grade_route(case, response)
+    tool_result = grade_tool(case, response)
+    citation_result = grade_citation(case, response)
+    hallucination_result = grade_hallucination(case, response)
+
+    return {
+        "id": case.id,
+        "question": case.question,
+        "answer": response.answer,
+        "route": response.route,
+        "tools_used": response.tools_used,
+        "citations": response.citations,
+        "refused": response.refused,
+        "route_pass": bool(route_result["passed"]),
+        "route_score": route_result["score"],
+        "route_reason": route_result["reason"],
+        "tool_pass": bool(tool_result["passed"]),
+        "tool_score": tool_result["score"],
+        "tool_reason": tool_result["reason"],
+        "citation_pass": bool(citation_result["passed"]),
+        "citation_score": citation_result["score"],
+        "citation_reason": citation_result["reason"],
+        "hallucination_pass": bool(hallucination_result["passed"]),
+        "hallucination_score": hallucination_result["score"],
+        "hallucination_reason": hallucination_result["reason"],
+    }
+
+
+def run_dataset(
+    dataset_path: str,
+    base_url: str,
+    session=None,
+    timeout=(3.0, 30.0),
+    raw_output_path: str = "raw_responses/latest.jsonl",
+) -> list:
+    records = []
+    for case in load_eval_cases(dataset_path):
+        payload = {"message": case.question}
+        raw_response = post_chat(base_url, payload, session=session, timeout=timeout)
+        response = normalize_agent_response(raw_response)
+        detailed_record = evaluate_case(case, response)
+        records.append(detailed_record)
+        save_raw_response(
+            raw_output_path,
+            {
+                "case_id": case.id,
+                "question": case.question,
+                "raw_response": raw_response,
+                "detailed_record": detailed_record,
+            },
+        )
+
+    return records
 
 
 def case_passed(case: EvalCase, response: AgentResponse) -> bool:

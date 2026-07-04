@@ -9,6 +9,7 @@ dependencies = [
     "httpx",
     "pydantic>=2",
     "requests",
+    "pandas",
 ]
 
 [tool.pytest.ini_options]
