@@ -1,3 +1,4 @@
+from evalops import runner
 from evalops.runner import run_eval
 
 
@@ -42,3 +43,23 @@ def test_run_eval_report_reflects_failed_response(tmp_path, monkeypatch):
     assert "| Route accuracy | 0.00 |" in report_text
     assert "| Citation accuracy | 0.00 |" in report_text
     assert "| ID | Failed checks | Question | Reason |" in report_text
+
+
+def test_runner_main_accepts_dataset_and_output_args(tmp_path, capsys):
+    dataset_path = tmp_path / "smoke_eval.jsonl"
+    report_path = tmp_path / "latest_report.md"
+    dataset_path.write_text(
+        (
+            '{"id":"case-1","question":"如何重置 VPN 密码？",'
+            '"expected_route":"support_agent","must_have_citation":true,'
+            '"ground_truth_answer":"重置 VPN 密码"}\n'
+        ),
+        encoding="utf-8",
+    )
+
+    runner.main(["--dataset", str(dataset_path), "--output", str(report_path)])
+
+    captured = capsys.readouterr()
+    assert f"Wrote report: {report_path}" in captured.out
+    assert report_path.exists()
+    assert "## Summary" in report_path.read_text(encoding="utf-8")

@@ -7,6 +7,7 @@ run_eval entrypoint also writes the Day6 Markdown report.
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 from evalops.client import LocalMockClient, post_chat, save_raw_response
@@ -138,8 +139,21 @@ def run_eval(
     return summary
 
 
-def main() -> None:
-    summary = run_eval()
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Run AgentEvalOps evaluation.")
+    parser.add_argument(
+        "--dataset",
+        default=str(DEFAULT_EVAL_PATH),
+        help="Path to JSONL eval cases.",
+    )
+    parser.add_argument(
+        "--output",
+        default=str(DEFAULT_REPORT_PATH),
+        help="Path to Markdown report.",
+    )
+    args = parser.parse_args(argv)
+
+    summary = run_eval(args.dataset, args.output)
     print(f"Wrote report: {summary.report_path}")
 
 
