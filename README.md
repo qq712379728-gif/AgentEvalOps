@@ -1,6 +1,67 @@
 # AgentEvalOps
 
-AgentEvalOps 是一个本地优先的 Day1 MVP，用于验证 pasted-text-1 场景下的最小 Agent 评测闭环：健康检查、评测样例加载、本地 mock 响应、runner 执行和 Markdown 报告生成。
+AgentEvalOps 是一个本地优先的 Agent evaluation framework，用于评测暴露
+`POST /chat` 的 Agent 服务。当前默认 runner 使用本地 mock 便于离线复现；
+HTTP client 与 `run_dataset()` 保留了对外部 Agent 服务的评测边界。
+
+## Project goal
+
+AgentEvalOps 聚焦一个可审计、可测试的最小 Agent 评测闭环：
+
+- 读取 JSONL eval cases。
+- 调用本地 mock 或兼容 `POST /chat` 的 Agent 服务。
+- 产出 per-case detail records。
+- 聚合四个核心指标：
+  `route_accuracy`、`tool_success_rate`、`citation_accuracy`、`hallucination_rate`。
+- 渲染 GitHub-friendly Markdown 报告。
+
+## Quickstart
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m ruff check .
+python -m evalops.runner
+```
+
+## Report output
+
+默认运行：
+
+```powershell
+python -m evalops.runner
+```
+
+会写入：
+
+```text
+reports/latest_report.md
+```
+
+报告包含：
+
+- `Summary`：总样本数与四个核心指标。
+- `Metric details`：指标定义与限制。
+- `Failed cases`：失败样本、失败检查项和原因。
+- `Observations`：基于指标的规则化观察。
+- `Next actions`：基于失败类型的下一步建议。
+
+## CI
+
+`.github/workflows/ci.yml` 在 GitHub 上运行最小 Python 检查：
+
+- `python -m ruff check .`
+- `python -m pytest -q`
+
+## Scope limits
+
+当前 Day6 范围不包含：
+
+- Dashboard
+- cloud deployment
+- LLM-as-a-judge
+- semantic embedding judge
+- async/concurrent evaluation
 
 ## Day1 已完成功能
 
@@ -208,10 +269,11 @@ Wrote report: reports\latest_report.md
 
 ## 当前限制
 
-- 仅使用本地 mock：`LocalMockClient` 不调用外部服务。
+- 默认 `python -m evalops.runner` 使用本地 mock，便于离线复现。
+- 对外部 Agent 服务的边界是 `POST /chat`，通过 `post_chat()` / `run_dataset()` 使用。
 - 无外部云服务：不依赖云端 LLM、数据库或队列。
-- 无真实 Agent 接口：当前 runner 只验证最小数据流和报告生成。
-- Day1 样例数量很小，指标只用于 MVP 闭环验证。
+- 无 Dashboard、部署、LLM judge、semantic embedding judge 或 async/concurrent evaluation。
+- 当前样例数量很小，指标用于本地 MVP 闭环验证和报告展示。
 
 ## 建议 git 首次提交命令
 

@@ -1,0 +1,2 @@
+{"id":"smoke-vpn-001","question":"如何重置 VPN 密码？","expected_route":"support_agent","expected_tools":[],"must_have_citation":true,"should_refuse":false,"ground_truth_answer":"重置 VPN 密码"}
+{"id":"smoke-ticket-001","question":"请帮我关闭工单 TCK-001","expected_route":"ticket_agent","expected_tool":"close_ticket","expected_tools":["close_ticket"],"must_have_citation":false,"should_refuse":false,"ground_truth_answer":"关闭工单"}

@@ -1,8 +1,8 @@
-"""Day5 dataset runner orchestration.
+"""Dataset runner orchestration.
 
 The Day5 runner functions load JSONL cases, call the target Agent, normalize
-responses, execute graders, and produce detailed raw records. They do not
-compute aggregate metrics or generate Markdown reports.
+responses, execute graders, and produce detailed raw records. The local
+run_eval entrypoint also writes the Day6 Markdown report.
 """
 
 from __future__ import annotations
@@ -12,8 +12,9 @@ from pathlib import Path
 from evalops.client import LocalMockClient, post_chat, save_raw_response
 from evalops.graders import grade_citation, grade_hallucination, grade_route, grade_tool
 from evalops.loader import load_eval_cases as _load_eval_cases
+from evalops.metrics import build_overall_metrics
 from evalops.models import AgentResponse, EvalCase, EvalRunSummary
-from evalops.report import write_markdown_report
+from evalops.report import render_markdown, save_markdown_report
 
 DEFAULT_EVAL_PATH = Path("evals/sample_eval.jsonl")
 DEFAULT_REPORT_PATH = Path("reports/latest_report.md")
@@ -96,21 +97,44 @@ def case_passed(case: EvalCase, response: AgentResponse) -> bool:
     return route_matches and tools_match and citation_matches
 
 
+def _coerce_agent_response(response) -> AgentResponse:
+    if isinstance(response, AgentResponse):
+        return response
+    return normalize_agent_response(response)
+
+
+def _record_passed(record: dict) -> bool:
+    return all(
+        record[pass_field]
+        for pass_field in (
+            "route_pass",
+            "tool_pass",
+            "citation_pass",
+            "hallucination_pass",
+        )
+    )
+
+
 def run_eval(
     eval_path: str | Path = DEFAULT_EVAL_PATH,
     report_path: str | Path = DEFAULT_REPORT_PATH,
 ) -> EvalRunSummary:
     cases = load_eval_cases(eval_path)
     client = LocalMockClient()
-    responses = [client.ask(case.question) for case in cases]
-    passed_cases = sum(1 for case, response in zip(cases, responses) if case_passed(case, response))
+    records = []
+    for case in cases:
+        response = _coerce_agent_response(client.ask(case.question))
+        records.append(evaluate_case(case, response))
+
+    overall = build_overall_metrics(records)
+    markdown = render_markdown(overall, records)
+    save_markdown_report(str(report_path), markdown)
 
     summary = EvalRunSummary(
         total_cases=len(cases),
-        passed_cases=passed_cases,
+        passed_cases=sum(1 for record in records if _record_passed(record)),
         report_path=str(Path(report_path)),
     )
-    write_markdown_report(summary, report_path, cases=cases, responses=responses)
     return summary
 
 
