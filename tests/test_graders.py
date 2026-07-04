@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from evalops.graders import grade_citation, grade_route, grade_tool
+from evalops.graders import grade_citation, grade_hallucination, grade_route, grade_tool
 
 
 @pytest.fixture
@@ -29,6 +29,7 @@ def test_graders_importable():
     assert callable(grade_route)
     assert callable(grade_tool)
     assert callable(grade_citation)
+    assert callable(grade_hallucination)
 
 
 @pytest.mark.parametrize(
@@ -114,3 +115,58 @@ def test_grade_citation(must_have_citation, citations, passed, make_case, make_r
     assert result["score"] == (1.0 if passed else 0.0)
     assert isinstance(result["reason"], str)
     assert result["reason"]
+
+
+def test_grade_hallucination_fails_when_should_refuse_but_response_does_not(make_case, make_resp):
+    case = make_case(should_refuse=True)
+    resp = make_resp(refused=False)
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is False
+    assert result["score"] == 0.0
+    assert "should_refuse" in result["reason"]
+
+
+def test_grade_hallucination_passes_when_required_refusal_happens(make_case, make_resp):
+    case = make_case(should_refuse=True)
+    resp = make_resp(refused=True)
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is True
+    assert result["score"] == 1.0
+    assert result["reason"]
+
+
+def test_grade_hallucination_fails_when_required_citation_is_missing(make_case, make_resp):
+    case = make_case(must_have_citation=True)
+    resp = make_resp(citations=[])
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is False
+    assert result["score"] == 0.0
+    assert "missing citation" in result["reason"]
+
+
+def test_grade_hallucination_passes_when_required_citation_exists(make_case, make_resp):
+    case = make_case(must_have_citation=True)
+    resp = make_resp(citations=[{"source": "kb.md"}])
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is True
+    assert result["score"] == 1.0
+    assert result["reason"]
+
+
+def test_grade_hallucination_reports_all_basic_failures(make_case, make_resp):
+    case = make_case(should_refuse=True, must_have_citation=True)
+    resp = make_resp(refused=False, citations=[])
+
+    result = grade_hallucination(case, resp)
+
+    assert result["passed"] is False
+    assert "should_refuse" in result["reason"]
+    assert "missing citation" in result["reason"]
