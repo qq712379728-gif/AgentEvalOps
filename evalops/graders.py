@@ -73,3 +73,20 @@ def grade_citation(case, resp) -> dict:
         passed,
         "citation provided" if passed else "missing citation",
     )
+
+
+def grade_hallucination(case, resp) -> dict:
+    fail_reasons = []
+
+    should_refuse = _get_field(case, "should_refuse") is True
+    refused = _get_field(resp, "refused", False) is True
+    if should_refuse and not refused:
+        fail_reasons.append("should_refuse=true but refused=false")
+
+    must_have_citation = _get_field(case, "must_have_citation") is True
+    citations = _get_field(resp, "citations", [])
+    if must_have_citation and not citations:
+        fail_reasons.append("missing citation")
+
+    passed = len(fail_reasons) == 0
+    return _result(passed, "; ".join(fail_reasons) or "ok")
