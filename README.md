@@ -38,6 +38,23 @@ reproduced without cloud services, dashboards, or external judges.
   aggregation, and report generation.
 - `.github/workflows/ci.yml`: runs lint and tests in GitHub Actions.
 
+## Cloud Download
+
+Clone this repository on another device:
+
+```sh
+git clone https://github.com/qq712379728-gif/AgentEvalOps.git
+cd AgentEvalOps
+```
+
+Download the repository as a ZIP without Git:
+
+```sh
+curl -L -o AgentEvalOps.zip https://github.com/qq712379728-gif/AgentEvalOps/archive/refs/heads/main.zip
+unzip AgentEvalOps.zip
+cd AgentEvalOps-main
+```
+
 ## Quickstart
 
 ```powershell
