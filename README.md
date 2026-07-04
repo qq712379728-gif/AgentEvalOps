@@ -30,6 +30,48 @@ Day2 只固定 HTTP client 边界，不扩展 runner、grader、metrics 或报�
 Day2 不实现：runner、grader、metrics、Markdown report、dashboard、CI、async client、
 真实外部 Agent 集成或真实网络测试。
 
+## Day3 Grader 契约
+
+Day3 只新增两个确定性、规则型 grader，代码位置为 `evalops/graders.py`：
+
+- `grade_route(case, resp) -> dict`
+- `grade_tool(case, resp) -> dict`
+
+两个 grader 的返回格式固定为：
+
+```python
+{
+    "passed": bool,
+    "score": float,
+    "reason": str,
+}
+```
+
+`grade_route` 规则：
+
+- `expected_route is None` 时默认通过。
+- 否则使用 strict equality 判断 `case.expected_route` 是否等于 `resp.route`。
+
+`grade_tool` 规则：
+
+- `expected_tool is None` 时默认通过。
+- 否则判断 `expected_tool` 是否出现在 `resp.tools_used` 中。
+- `tools_used` 支持 `list`、`tuple`、`set`、单个字符串和 `None`。
+
+Day3 测试位于 `tests/test_graders.py`，使用 `pytest.fixture` 构造 `make_case` /
+`make_resp`，使用 `pytest.mark.parametrize` 覆盖 route/tool 的成功、失败、
+默认通过、字符串 `tools_used`、`None` `tools_used` 和 dict 输入兼容。测试不发起真实网络请求。
+
+Day3 不新增或实现：
+
+- `hallucination_rate`
+- `citation_accuracy`
+- runner
+- metrics 聚合
+- Markdown report
+- dashboard
+- CI
+
 ## 目录结构
 
 ```text
@@ -38,6 +80,7 @@ F:\AgentEvalOps
 │   └── main.py              # FastAPI app and /healthz
 ├── evalops\
 │   ├── client.py            # LocalMockClient and Day2 HTTP client adapter
+│   ├── graders.py           # Day3 deterministic route/tool graders
 │   ├── loader.py            # JSONL loader
 │   ├── models.py            # Pydantic models
 │   ├── report.py            # Markdown report writer
