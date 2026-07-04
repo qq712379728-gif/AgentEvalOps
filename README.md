@@ -72,6 +72,51 @@ The smoke evaluation command writes:
 reports/latest_report.md
 ```
 
+## How To Use
+
+Run the built-in smoke evaluation locally:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m evalops.runner --dataset datasets/smoke_eval.jsonl --output reports/latest_report.md
+```
+
+Inspect the generated report:
+
+```sh
+cat reports/latest_report.md
+```
+
+Run the quality checks before changing the repository:
+
+```sh
+python -m pytest -q
+python -m ruff check .
+python -m ruff format --check .
+```
+
+Evaluate your own compatible Agent service by exposing `POST /chat`, then call
+the dataset runner from Python:
+
+```sh
+python - <<'PY'
+from evalops.runner import run_dataset
+
+records = run_dataset(
+    dataset_path="datasets/smoke_eval.jsonl",
+    base_url="http://127.0.0.1:8000",
+)
+for record in records:
+    print(record["id"], record["route_pass"], record["tool_pass"], record["citation_pass"])
+PY
+```
+
+The external-service path writes raw responses to `raw_responses/latest.jsonl`
+by default. Generated reports and raw responses are local artifacts and are not
+committed.
+
 ## Dataset Format
 
 Datasets are JSONL files: one JSON object per line. The smoke dataset lives at
