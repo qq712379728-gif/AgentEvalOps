@@ -1,0 +1,90 @@
+from types import SimpleNamespace
+
+import pytest
+
+from evalops.graders import grade_route, grade_tool
+
+
+@pytest.fixture
+def make_case():
+    def _make_case(expected_route=None, expected_tool=None):
+        return SimpleNamespace(expected_route=expected_route, expected_tool=expected_tool)
+
+    return _make_case
+
+
+@pytest.fixture
+def make_resp():
+    def _make_resp(route=None, tools_used=None):
+        return SimpleNamespace(route=route, tools_used=tools_used)
+
+    return _make_resp
+
+
+def test_graders_importable():
+    assert callable(grade_route)
+    assert callable(grade_tool)
+
+
+@pytest.mark.parametrize(
+    ("expected_route", "actual_route", "passed"),
+    [
+        ("support_agent", "support_agent", True),
+        ("ticket_agent", "support_agent", False),
+        (None, "anything", True),
+    ],
+)
+def test_grade_route(expected_route, actual_route, passed, make_case, make_resp):
+    case = make_case(expected_route=expected_route)
+    resp = make_resp(route=actual_route)
+
+    result = grade_route(case, resp)
+
+    assert result["passed"] is passed
+    assert result["score"] == (1.0 if passed else 0.0)
+    assert isinstance(result["reason"], str)
+    assert result["reason"]
+
+
+@pytest.mark.parametrize(
+    ("expected_tool", "tools_used", "passed"),
+    [
+        ("kb_search", ["kb_search"], True),
+        ("ticket_lookup", ["kb_search"], False),
+        (None, [], True),
+        ("kb_search", "kb_search", True),
+        ("kb_search", None, False),
+    ],
+)
+def test_grade_tool(expected_tool, tools_used, passed, make_case, make_resp):
+    case = make_case(expected_tool=expected_tool)
+    resp = make_resp(tools_used=tools_used)
+
+    result = grade_tool(case, resp)
+
+    assert result["passed"] is passed
+    assert result["score"] == (1.0 if passed else 0.0)
+    assert isinstance(result["reason"], str)
+    assert result["reason"]
+
+
+def test_grade_route_with_dict_inputs():
+    case = {"expected_route": "support_agent"}
+    resp = {"route": "support_agent"}
+
+    result = grade_route(case, resp)
+
+    assert result["passed"] is True
+    assert isinstance(result["reason"], str)
+    assert result["reason"]
+
+
+def test_grade_tool_with_dict_inputs():
+    case = {"expected_tool": "kb_search"}
+    resp = {"tools_used": ["kb_search", "ticket_lookup"]}
+
+    result = grade_tool(case, resp)
+
+    assert result["passed"] is True
+    assert isinstance(result["reason"], str)
+    assert result["reason"]

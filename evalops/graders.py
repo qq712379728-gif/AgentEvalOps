@@ -5,9 +5,58 @@ Each grader returns a dict with exactly these keys: passed, score, reason.
 """
 
 
+def _get_field(obj, name: str, default=None):
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
+
+
+def _result(passed: bool, reason: str) -> dict:
+    clean_reason = reason if reason else "no reason provided"
+    return {
+        "passed": passed,
+        "score": 1.0 if passed else 0.0,
+        "reason": clean_reason,
+    }
+
+
+def _as_tool_list(tools_used) -> list:
+    if tools_used is None:
+        return []
+    if isinstance(tools_used, list):
+        return tools_used
+    if isinstance(tools_used, (tuple, set)):
+        return list(tools_used)
+    if isinstance(tools_used, str):
+        return [tools_used]
+    return [tools_used]
+
+
 def grade_route(case, resp) -> dict:
-    pass
+    expected_route = _get_field(case, "expected_route")
+    actual_route = _get_field(resp, "route")
+
+    if expected_route is None:
+        return _result(True, "no expected_route")
+
+    passed = actual_route == expected_route
+    return _result(
+        passed,
+        f"expected_route={expected_route!r}, actual_route={actual_route!r}",
+    )
 
 
 def grade_tool(case, resp) -> dict:
-    pass
+    expected_tool = _get_field(case, "expected_tool")
+    tools_used = _as_tool_list(_get_field(resp, "tools_used", []))
+
+    if expected_tool is None:
+        return _result(True, "no expected_tool")
+
+    passed = expected_tool in tools_used
+    return _result(
+        passed,
+        f"expected_tool={expected_tool!r}, tools_used={tools_used!r}",
+    )
