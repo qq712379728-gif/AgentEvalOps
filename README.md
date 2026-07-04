@@ -72,6 +72,55 @@ Day3 不新增或实现：
 - dashboard
 - CI
 
+## Day4 Grader 契约
+
+Day4 在 Day3 基础上补齐两个确定性、规则型 grader，并新增一个本地文本重合工具：
+
+- `grade_route(case, resp) -> dict`
+- `grade_tool(case, resp) -> dict`
+- `grade_citation(case, resp) -> dict`
+- `grade_hallucination(case, resp) -> dict`
+- `token_overlap_ratio(text1, text2) -> float`
+
+四个 grader 的返回格式保持一致：
+
+```python
+{
+    "passed": bool,
+    "score": float,
+    "reason": str,
+}
+```
+
+`grade_citation` 规则：
+
+- `case.must_have_citation is False`、`None` 或字段缺失时默认通过。
+- `case.must_have_citation is True` 时，只有 `resp.citations` 非空才通过。
+- 失败原因使用可读字符串，例如 `missing citation`。
+
+`grade_hallucination` 是 Day4 MVP 的 `rule-based proxy metric`，不是完整的事实真值器或语义事实校验器。它用于在 7 天本地项目中定位可解释、可测试的失败模式，而不是证明回答在开放世界中绝对正确。
+
+当前 `grade_hallucination` 检测三类失败：
+
+1. `case.should_refuse is True` 但 `resp.refused is False`。
+2. `case.must_have_citation is True` 但 `resp.citations` 为空。
+3. `case.ground_truth_answer` 存在，但 `resp.answer` 与参考答案的 whitespace token overlap 低于 `0.2`。
+
+`token_overlap_ratio` 只做本地确定性文本重合计算：小写、按空白切分、忽略空 token，并返回回答与参考答案 token 集合的交集占参考答案 token 集合的比例。它的优点是可解释、可复现、无需外部依赖；限制是不能理解同义改写、语义等价或真实事实正确性。
+
+Day4 仍然不实现：
+
+- runner
+- metrics 聚合
+- Markdown report 生成
+- dashboard
+- GitHub Actions
+- CI
+- 外部 LLM judge
+- embedding semantic grader
+- async
+- 真实外部 API 调用
+
 ## 目录结构
 
 ```text
@@ -80,11 +129,12 @@ F:\AgentEvalOps
 │   └── main.py              # FastAPI app and /healthz
 ├── evalops\
 │   ├── client.py            # LocalMockClient and Day2 HTTP client adapter
-│   ├── graders.py           # Day3 deterministic route/tool graders
+│   ├── graders.py           # Deterministic route/tool/citation/hallucination graders
 │   ├── loader.py            # JSONL loader
 │   ├── models.py            # Pydantic models
 │   ├── report.py            # Markdown report writer
-│   └── runner.py            # Minimal eval runner
+│   ├── runner.py            # Minimal eval runner
+│   └── utils.py             # Token overlap utility for rule-based grader checks
 ├── evals\
 │   └── sample_eval.jsonl    # Day1 sample eval case
 ├── tests\                   # pytest smoke tests
